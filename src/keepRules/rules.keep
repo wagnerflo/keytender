@@ -1,0 +1,21 @@
+# R8 keep rules for KeyTender's release build.
+#
+# Most of what must survive is kept by the libraries' own rules, which AGP
+# applies automatically:
+# - kotlinx.serialization: the generated serializers (config.json, state.json,
+#   CA responses, token claims, navigation routes).
+# - WorkManager: CheckWorker's class name and constructor (stored in its
+#   database and instantiated by reflection).
+# - Activities and receivers: through the manifest.
+# KeyTender itself uses no reflection. Add a rule here only for a concrete
+# failure, with the reason.
+
+# Bouncy Castle references JNDI (LDAP cert stores) and other JDK classes that
+# Android does not have; KeyTender uses only ASN.1, X.500 names and PKCS#10.
+# If R8 reports further missing classes, it writes the suggested rules to
+# build/outputs/mapping/release/missing_rules.txt.
+-dontwarn javax.naming.**
+
+# Readable stack traces in bug reports: keep line numbers, hide source names.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

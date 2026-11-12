@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">KeyTender</string>
+
+  <!-- Navigation -->
+  <string name="tab_certificates">Certificates</string>
+  <string name="tab_access">Access</string>
+  <string name="tab_log">Log</string>
+  <string name="settings">Settings</string>
+  <string name="back">Back</string>
+  <string name="more">More</string>
+
+  <!-- Role -->
+  <string name="role_active">Managing credentials</string>
+  <string name="role_inactive">Not active: apps get no certificates</string>
+  <string name="request_role">Request role</string>
+  <string name="role_dialog_cancelled">Cancelled; nothing changed</string>
+  <string name="role_dialog_restarted">KeyTender was restarted. The confirmed profile will appear under Certificates and needs a new token.</string>
+  <string name="change_restarted">KeyTender was restarted. The confirmed change is in force.</string>
+  <string name="role_granted">Role granted</string>
+
+  <!-- Overview -->
+  <string name="new_profile">New profile</string>
+  <string name="empty_title">No certificates yet</string>
+  <string name="empty_text">KeyTender gets client certificates from your CA, keeps them renewed and lets the apps you choose use them (for example the Home Assistant app and your browser). The key never leaves this phone.</string>
+  <string name="set_up_first">Set up first certificate</string>
+  <string name="no_certificate_yet">No certificate yet</string>
+  <plurals name="days_left">
+    <item quantity="one">%1$d of %2$d day left</item>
+    <item quantity="other">%1$d of %2$d days left</item>
+  </plurals>
+  <plurals name="hours_left">
+    <item quantity="one">%1$d of %2$d hour left</item>
+    <item quantity="other">%1$d of %2$d hours left</item>
+  </plurals>
+  <plurals name="minutes_left">
+    <item quantity="one">%1$d of %2$d minute left</item>
+    <item quantity="other">%1$d of %2$d minutes left</item>
+  </plurals>
+
+  <!-- Status chip -->
+  <string name="health_no_certificate">No certificate</string>
+  <string name="health_valid">Valid</string>
+  <string name="health_renewal_due">Renewal due</string>
+  <string name="health_error">Error</string>
+  <string name="health_expired">Expired</string>
+  <string name="health_needs_token">New token needed</string>
+
+  <!-- Profile detail -->
+  <string name="section_certificate">Certificate</string>
+  <string name="section_renewal">Renewal</string>
+  <string name="section_used_by">Used by</string>
+  <string name="common_name">Common name</string>
+  <string name="serial">Serial number</string>
+  <string name="issuer">Issuer</string>
+  <string name="valid_from">Valid from</string>
+  <string name="valid_until">Valid until</string>
+  <string name="fingerprint">SHA-256 fingerprint</string>
+  <string name="fingerprint_copied">Fingerprint copied</string>
+  <string name="key_storage">Key storage</string>
+  <string name="ca">CA</string>
+  <string name="last_renewal">Last renewal</string>
+  <string name="last_check">Last check</string>
+  <string name="next_retry">Next retry</string>
+  <plurals name="failed_attempts">
+    <item quantity="one">%d failed attempt</item>
+    <item quantity="other">%d failed attempts</item>
+  </plurals>
+  <string name="renew_from">Renew from</string>
+  <string name="warn_from">Warn from</string>
+  <plurals name="days_before_expiry">
+    <item quantity="one">%d day before expiry</item>
+    <item quantity="other">%d days before expiry</item>
+  </plurals>
+  <string name="threshold_shortened">%1$s before expiry (shortened: short-lived certificate)</string>
+  <string name="last_error">Last error</string>
+  <string name="never">Never</string>
+  <string name="used_by_none">No app uses this certificate.</string>
+  <string name="manage_access">Manage access</string>
+  <string name="renew_now">Renew now</string>
+  <string name="renewed">Renewed</string>
+  <string name="edit">Edit</string>
+  <string name="enroll_again">Enroll again</string>
+  <string name="enroll_again_text">Paste a new token for the CN %1$s (step ca token %1$s). The key stays the same, so apps that cache it keep working.</string>
+  <string name="token">Token</string>
+  <string name="paste">Paste</string>
+  <string name="enroll">Enroll</string>
+  <string name="enrolled">Enrolled</string>
+  <string name="edit_thresholds">Renewal thresholds</string>
+  <string name="days">Days</string>
+  <string name="whole_days">Enter whole numbers of days</string>
+  <string name="save">Save</string>
+  <string name="saved">Saved</string>
+  <string name="cancel">Cancel</string>
+  <string name="profile_gone">This profile no longer exists.</string>
+  <!-- Access -->
+  <string name="access_hint">Which app gets which certificate, and for which server (as the app connects to it). Changes take effect once Android has confirmed them.</string>
+  <string name="access_empty">No app gets a certificate yet.</string>
+  <string name="access_no_profiles">Set up a certificate first; then choose here which apps may use it.</string>
+  <string name="access_gets">Gets %1$s</string>
+  <string name="access_unsaved">Unsaved changes</string>
+  <string name="discard">Discard</string>
+  <string name="access_save_title">Save access</string>
+  <string name="access_save_text">Android shows the complete new list of apps and asks you to confirm it. Apps no longer listed lose access to their certificate. Running apps notice changes only after they restart: force stop them once (App info, Force stop).</string>
+  <string name="continue_">Continue</string>
+  <string name="access_cancelled">Cancelled; the previous access stays in force</string>
+  <string name="access_saved">Access saved</string>
+  <string name="access_replaced">This app and server got %1$s; now %2$s</string>
+  <string name="certificate">Certificate</string>
+
+  <!-- Delete profile -->
+  <string name="delete_profile">Delete profile</string>
+  <string name="delete_title">Delete %1$s?</string>
+  <string name="delete_text">Key and certificate are removed from this phone. Android asks you to confirm the remaining list of apps first.</string>
+  <string name="delete_apps_lose_access">These apps lose access:</string>
+  <string name="delete_anchor_note">Android lists %1$s under KeyTender: KeyTender needs it once more to remove the key.</string>
+  <string name="delete_anchor_stays">It stays listed in the settings until the next change of access.</string>
+  <string name="delete_restarted">KeyTender was restarted before it could delete the profile. The apps have lost access; delete the profile again.</string>
+  <string name="delete_last_profile">This is the last profile: KeyTender then stops being the credential management app.</string>
+  <string name="delete">Delete</string>
+
+  <!-- Log -->
+  <string name="share">Share</string>
+  <string name="log_share_title">KeyTender log</string>
+  <string name="log_empty">Nothing has happened yet. Enrollments, renewals, errors and changes of the role and access appear here; routine checks do not.</string>
+  <string name="log_none_matching">No entries match the filter.</string>
+  <string name="errors_only">Errors only</string>
+  <string name="event_enrolled">Enrolled</string>
+  <string name="event_renewed">Renewed</string>
+  <string name="event_check_ok">Check OK</string>
+  <string name="event_error">Error</string>
+  <string name="event_key_removed">Key removed</string>
+  <string name="event_role_granted">Role granted</string>
+  <string name="event_role_lost">Role lost</string>
+  <string name="event_policy_changed">Access changed</string>
+  <string name="event_profile_deleted">Profile deleted</string>
+  <string name="event_role_given_up">Role given up</string>
+
+  <!-- Settings -->
+  <string name="settings_check">Background check</string>
+  <string name="check_interval">Check interval</string>
+  <plurals name="every_hours">
+    <item quantity="one">Every hour</item>
+    <item quantity="other">Every %d hours</item>
+  </plurals>
+  <string name="settings_notifications">Notifications</string>
+  <string name="notifications">Notifications</string>
+  <string name="notifications_text">When a certificate is about to expire, renewal keeps failing, or a new token is needed</string>
+  <string name="notifications_blocked">Android blocks KeyTender\'s notifications (all of them, or the category Certificate problems).</string>
+  <string name="allow">Allow</string>
+  <string name="turn_off">Turn off</string>
+  <string name="local_network_banner">KeyTender may not access the local network: if your CA is there, certificates can neither be set up nor renewed.</string>
+  <string name="local_network">Local network</string>
+  <string name="local_network_hint">Possibly because KeyTender may not access the local network.</string>
+  <string name="local_network_allowed">Allowed: KeyTender can reach a CA on your local network</string>
+  <string name="local_network_denied">Not allowed: a CA on your local network cannot be reached</string>
+  <string name="background_restricted_banner">Background usage is not allowed for KeyTender: certificates are checked and renewed only while the app is open. Turn on Allow background usage in App info, App battery usage.</string>
+  <string name="notifications_blocked_banner">Android blocks KeyTender\'s notifications: you will not be warned before a certificate expires or when a new token is needed.</string>
+  <string name="settings_battery">Battery</string>
+  <string name="battery_exempt">Unrestricted: checks run on time</string>
+  <string name="battery_optimized">Optimized (Android\'s default)</string>
+  <string name="battery_restricted">Background usage is not allowed: KeyTender checks and renews only while you have it open. Turn on Allow background usage in App info, App battery usage.</string>
+  <string name="battery_text">Unrestricted is optional: even when optimized, the check runs at least once a day, which is enough to renew in time; unrestricted it runs more punctually. Allow background usage must stay on. To go back to optimized: App info, App battery usage.</string>
+  <string name="battery_allow">Set to unrestricted</string>
+  <string name="settings_runs">Background runs</string>
+  <string name="runs_none">None recorded yet.</string>
+  <plurals name="runs_summary">
+    <item quantity="one">%1$d run since %2$s</item>
+    <item quantity="other">%1$d runs since %2$s</item>
+  </plurals>
+  <string name="runs_longest_gap">Longest gap: %1$s</string>
+  <string name="runs_text">If the longest gap is much longer than a day, Android keeps KeyTender from running; then turning off battery optimization helps.</string>
+  <string name="duration_hm">%1$d h %2$d min</string>
+  <plurals name="duration_dh">
+    <item quantity="one">%1$d day %2$d h</item>
+    <item quantity="other">%1$d days %2$d h</item>
+  </plurals>
+  <string name="settings_about">About</string>
+  <string name="about_version">KeyTender %1$s</string>
+  <string name="source_code">Source code</string>
+  <string name="about_licenses">Free software under the GNU General Public License, version 3 or later. Uses AndroidX, Jetpack Compose, Kotlin and kotlinx.serialization (Apache License 2.0) and Bouncy Castle (MIT License).</string>
+
+  <!-- Wizard -->
+  <string name="wizard_step">Step %1$d of %2$d: %3$s</string>
+  <string name="wizard_ca">CA</string>
+  <string name="wizard_identity">Identity</string>
+  <string name="wizard_access">Access</string>
+  <string name="wizard_enrollment">Enrollment</string>
+  <string name="wizard_summary">Summary</string>
+  <string name="next">Next</string>
+  <string name="create">Create</string>
+  <string name="wizard_ca_hint">The step-ca server and the fingerprint of its root certificate. KeyTender trusts only this root when it talks to the CA. Get the fingerprint with: step certificate fingerprint root_ca.crt</string>
+  <string name="ca_url">CA URL</string>
+  <string name="root_fingerprint">Root fingerprint (SHA-256)</string>
+  <string name="root_fingerprint_hint">64 hex characters; colons and spaces are ignored</string>
+  <string name="check">Check</string>
+  <string name="ca_prefilled">Taken from profile %1$s</string>
+  <string name="other_ca">Other CA</string>
+  <string name="root_ok">Root: %1$s</string>
+  <string name="wizard_identity_hint">The common name goes into the certificate; your server grants access based on it.</string>
+  <string name="alias_derived">Alias: %1$s</string>
+  <string name="alias">Alias</string>
+  <string name="key">Key</string>
+  <string name="key_value">EC P-384, generated in secure hardware (TEE); it never leaves this phone</string>
+  <string name="wizard_access_hint">The apps that should present this certificate, and the server each connects to. You can leave this empty and add apps later under Access.</string>
+  <string name="add_app">Add app</string>
+  <string name="remove">Remove</string>
+  <string name="search_apps">Search apps</string>
+  <string name="tap_to_change">Tap to choose another app</string>
+  <string name="server">Server (host:port)</string>
+  <string name="server_hint">As the app connects to it, for example ha.example.org:443</string>
+  <string name="servers_used">Used before</string>
+  <string name="forget_server">Forget</string>
+  <string name="add">Add</string>
+  <string name="wizard_enrollment_hint">Create a one-time token on your computer and paste it here: step ca token %1$s. It is only valid for a few minutes, so create it now.</string>
+  <string name="token_valid_until">Token for this CN, valid until %1$s</string>
+  <string name="token_go_back">Go back one step and paste a new token.</string>
+  <string name="root_certificate">Root certificate</string>
+  <string name="no_apps_yet">No apps yet</string>
+  <string name="wizard_summary_hint">Create opens an Android dialog: confirm KeyTender as credential management app and the apps listed above. Then the key is generated and the certificate requested.</string>
+  <string name="created_title">Certificate for %1$s is ready</string>
+  <string name="created_failed_title">Profile created, but no certificate yet</string>
+  <string name="created_failed_hint">The key exists and the apps are set up. Open the profile and use Enroll again, often with the same token.</string>
+  <string name="restart_apps_hint">Force stop these apps once (App info, Force stop): until they restart they keep using what they knew before, e.g. no certificate.</string>
+  <string name="app_info">App info</string>
+  <string name="open_profile">Open profile</string>
+
+  <!-- Failures KeyTender words itself -->
+  <string name="failure_interrupted">KeyTender was interrupted before it got a certificate; enroll again with a new token</string>
+  <string name="failure_key_missing">The key was lost; enroll again with a new token</string>
+  <string name="failure_no_certificate">No certificate to renew; enroll first</string>
+  <string name="failure_ca_said">%1$s\nThe CA said: %2$s</string>
+
+  <!-- Input problems -->
+  <string name="problem_alias">Alias must be 1–%1$d characters: lowercase letters, digits, \'-\' (not first or last)</string>
+  <string name="problem_common_name">Common name must not be empty</string>
+  <string name="problem_fingerprint">Root fingerprint must be 64 lowercase hex characters</string>
+  <string name="problem_renew">Renew from must be 1–%1$d days</string>
+  <string name="problem_warn">Warn from must be 0–%1$d days</string>
+  <string name="problem_warn_before_renew">Warn from must be less than renew from</string>
+  <string name="problem_ca_url">CA URL is not a valid URL</string>
+  <string name="problem_ca_url_https">CA URL must start with https://</string>
+  <string name="problem_ca_url_host">CA URL has no host</string>
+  <string name="problem_package">%1$s: invalid package name</string>
+  <string name="problem_host">%1$s: host must be a lowercase host name</string>
+  <string name="problem_host_reserved">%1$s: %2$s is reserved for KeyTender</string>
+  <string name="problem_port">%1$s: port must be 1–65535</string>
+  <string name="problem_no_profile">%1$s: no profile with alias \'%2$s\'</string>
+  <string name="problem_listed_twice">%1$s: listed more than once</string>
+  <string name="problem_interval">Check interval must be 1–%1$d hours</string>
+  <string name="problem_not_a_token">This is not a step-ca token</string>
+  <string name="problem_token_no_subject">The token names no subject, so it cannot be checked against the CN</string>
+  <string name="problem_token_cn">The token is for \'%1$s\', not for the CN \'%2$s\'</string>
+  <string name="problem_token_expired">The token has expired</string>
+  <string name="problem_profile_gone">This profile no longer exists</string>
+  <string name="problem_profile_exists">Not created: this profile exists already</string>
+
+  <!-- Notifications -->
+  <string name="channel_name">Certificate problems</string>
+  <string name="channel_description">Renewal failing, certificate expired, new token needed, role lost</string>
+  <string name="retry">Retry</string>
+  <string name="notice_role_lost_title">Credential management is no longer active</string>
+  <string name="notice_role_lost_text">Apps get no client certificates from KeyTender. Open KeyTender to request the role again.</string>
+  <string name="notice_needs_token_title">%1$s needs a new token</string>
+  <string name="notice_renewal_refused">The certificate has expired and the CA refuses to renew it.</string>
+  <string name="notice_enroll_again">Enroll again with a new token.</string>
+  <string name="notice_expired_title">%1$s has expired</string>
+  <string name="notice_expired_text">Renewal will be retried.</string>
+  <string name="notice_expired_text_error">Renewal will be retried. Last error: %1$s</string>
+  <plurals name="notice_expires_days">
+    <item quantity="one">%1$s expires in %2$d day</item>
+    <item quantity="other">%1$s expires in %2$d days</item>
+  </plurals>
+  <plurals name="notice_expires_hours">
+    <item quantity="one">%1$s expires in %2$d hour</item>
+    <item quantity="other">%1$s expires in %2$d hours</item>
+  </plurals>
+  <string name="notice_expires_within_hour">%1$s expires in less than an hour</string>
+  <string name="notice_expires_soon">%1$s expires soon</string>
+  <string name="notice_keeps_failing">Renewal keeps failing: %1$s</string>
+  <string name="notice_failing_title">Renewal of %1$s failed</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   No cleartext traffic. Trust for the CA connection is not configured here:
+   the app pins the CA root itself (see design.md, "Connection to the CA").
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

@@ -1,0 +1,17 @@
+KeyTender gets client certificates from your own step-ca, renews them automatically and lets the apps you choose use them for mutual TLS – for example the Home Assistant app and a Chromium-based browser such as Vanadium. There are no certificate prompts and no MDM; the key is generated in the phone's secure hardware and never leaves it.
+
+How it works: KeyTender becomes Android's credential management app (Android 12 and later). You decide which app may use which certificate for which server; Android shows that list and asks you to confirm it.
+
+Features:
+* Set up a certificate with a short wizard: CA URL, root fingerprint, common name, the apps that should use it, and a one-time token from "step ca token".
+* Automatic renewal in the background, also after expiry if the provisioner allows it.
+* Notifications when renewal keeps failing, a certificate is about to expire, or a new token is needed.
+* Several certificates and CAs side by side.
+* A log of enrollments, renewals, errors and changes, which can be shared for bug reports. It never contains tokens or keys.
+
+Requirements:
+* Android 12 or later.
+* A step-ca server with a JWK provisioner, reachable from the phone.
+* Apps that ask Android for a client certificate, like the Home Assistant app and Chromium-based browsers. Running apps notice a new or changed certificate only after they restart.
+
+KeyTender talks only to your CA. It has no tracking, no ads and no online services of its own.

@@ -1,0 +1,13 @@
+*.iml
+.gradle
+/.claude
+/.idea/assetWizardSettings.xml
+/.idea/caches
+/.idea/deploymentTargetSelector.xml
+/.idea/libraries
+/.idea/modules.xml
+/.idea/navEditor.xml
+/.idea/workspace.xml
+/.kotlin
+/build
+/local.properties
