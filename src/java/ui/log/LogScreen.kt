@@ -51,10 +51,32 @@ private val EVENT_LABELS = mapOf(
 
 @Composable
 fun LogScreen(nav: AppNavigation, vm: LogViewModel = viewModel()) {
-    val all by vm.events.collectAsStateWithLifecycle()
-    val events = all
+    val events by vm.events.collectAsStateWithLifecycle()
+    LogContent(
+        nav = nav,
+        events = events,
+        alias = vm.alias,
+        errorsOnly = vm.errorsOnly,
+        onAlias = { vm.alias = it },
+        onErrorsOnly = { vm.errorsOnly = it },
+    )
+}
+
+/**
+ * The log without its ViewModel: all [events] (null while loading) and
+ * the filter. Screenshots render it with fixed data.
+ */
+@Composable
+internal fun LogContent(
+    nav: AppNavigation,
+    events: List<LogEvent>?,
+    alias: String?,
+    errorsOnly: Boolean,
+    onAlias: (String?) -> Unit,
+    onErrorsOnly: (Boolean) -> Unit,
+) {
     val shown = events
-        ?.let { filterLog(it, vm.alias, vm.errorsOnly) }
+        ?.let { filterLog(it, alias, errorsOnly) }
         .orEmpty()
     val context = LocalContext.current
     val title = stringResource(R.string.log_share_title)
@@ -86,7 +108,10 @@ fun LogScreen(nav: AppNavigation, vm: LogViewModel = viewModel()) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (events == null)
                 return@Column
-            Filters(vm, loggedAliases(events))
+            Filters(
+                loggedAliases(events), alias, errorsOnly,
+                onAlias, onErrorsOnly,
+            )
             if (shown.isEmpty()) {
                 Text(
                     stringResource(
@@ -111,7 +136,13 @@ fun LogScreen(nav: AppNavigation, vm: LogViewModel = viewModel()) {
 }
 
 @Composable
-private fun Filters(vm: LogViewModel, aliases: List<String>) {
+private fun Filters(
+    aliases: List<String>,
+    selected: String?,
+    errorsOnly: Boolean,
+    onAlias: (String?) -> Unit,
+    onErrorsOnly: (Boolean) -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -120,14 +151,14 @@ private fun Filters(vm: LogViewModel, aliases: List<String>) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(
-            selected = vm.errorsOnly,
-            onClick = { vm.errorsOnly = !vm.errorsOnly },
+            selected = errorsOnly,
+            onClick = { onErrorsOnly(!errorsOnly) },
             label = { Text(stringResource(R.string.errors_only)) },
         )
         aliases.forEach { a ->
             FilterChip(
-                selected = vm.alias == a,
-                onClick = { vm.alias = if (vm.alias == a) null else a },
+                selected = selected == a,
+                onClick = { onAlias(if (selected == a) null else a) },
                 label = { Text(displayAlias(a)) },
             )
         }

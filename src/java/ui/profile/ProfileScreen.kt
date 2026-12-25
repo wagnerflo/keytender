@@ -59,11 +59,11 @@ import de.wagnerflo.keytender.ui.KeyTenderScaffold
 import de.wagnerflo.keytender.ui.Tab
 import de.wagnerflo.keytender.ui.common.RoleDialogEffect
 import de.wagnerflo.keytender.ui.common.StatusChip
-import de.wagnerflo.keytender.ui.common.appLabel
 import de.wagnerflo.keytender.ui.common.durationText
 import de.wagnerflo.keytender.ui.common.failureText
 import de.wagnerflo.keytender.ui.common.formatInstant
 import de.wagnerflo.keytender.ui.common.hasLocalNetworkAccess
+import de.wagnerflo.keytender.ui.common.installedApps
 import de.wagnerflo.keytender.ui.common.pasteText
 import de.wagnerflo.keytender.ui.common.rememberAllowLocalNetwork
 import de.wagnerflo.keytender.ui.common.remainingText
@@ -81,7 +81,6 @@ fun ProfileScreen(
     var enrollOpen by rememberSaveable { mutableStateOf(false) }
     var thresholdsOpen by rememberSaveable { mutableStateOf(false) }
     var deleteOpen by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
 
     RoleDialogEffect(vm.roleDialog, vm::onRoleResult)
     LaunchedEffect(vm.deleted) {
@@ -96,6 +95,62 @@ fun ProfileScreen(
         }
     }
 
+    ProfileContent(
+        nav = nav,
+        alias = alias,
+        state = state,
+        certificate = vm.certificate,
+        busy = vm.busy,
+        snackbar = snackbar,
+        onRenew = vm::renewNow,
+        onEnroll = { enrollOpen = true },
+        onEditThresholds = { thresholdsOpen = true },
+        onDelete = { deleteOpen = true },
+        onMessage = { vm.message = it },
+    )
+
+    val s = state as? ProfileState.Shown ?: return
+    if (enrollOpen) {
+        EnrollDialog(
+            s.profile.commonName,
+            onDismiss = { enrollOpen = false },
+        ) { token ->
+            enrollOpen = false
+            vm.enrollAgain(token)
+        }
+    }
+    if (thresholdsOpen)
+        ThresholdsDialog(s, vm) { thresholdsOpen = false }
+    if (deleteOpen) {
+        DeleteDialog(
+            s,
+            onDismiss = { deleteOpen = false },
+        ) {
+            deleteOpen = false
+            vm.delete()
+        }
+    }
+}
+
+/**
+ * The profile detail without its ViewModel and dialogs. Screenshots
+ * render it with fixed data.
+ */
+@Composable
+internal fun ProfileContent(
+    nav: AppNavigation,
+    alias: String,
+    state: ProfileState,
+    certificate: CertificateInfo?,
+    busy: Boolean,
+    snackbar: SnackbarHostState,
+    onRenew: () -> Unit,
+    onEnroll: () -> Unit,
+    onEditThresholds: () -> Unit,
+    onDelete: () -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
     KeyTenderScaffold(
         title = displayAlias(alias),
         nav = nav,
@@ -118,10 +173,10 @@ fun ProfileScreen(
                             val label = R.string.delete_profile
                             Text(stringResource(label))
                         },
-                        enabled = !vm.busy,
+                        enabled = !busy,
                         onClick = {
                             menuOpen = false
-                            deleteOpen = true
+                            onDelete()
                         },
                     )
                 }
@@ -129,39 +184,20 @@ fun ProfileScreen(
         },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
-        when (val s = state) {
+        when (state) {
             ProfileState.Loading -> Unit
             ProfileState.Gone -> Text(
                 stringResource(R.string.profile_gone),
                 modifier.padding(16.dp),
             )
-            is ProfileState.Shown -> {
+            is ProfileState.Shown ->
                 Details(
-                    s, vm, nav, modifier,
-                    onEnroll = { enrollOpen = true },
-                    onEditThresholds = { thresholdsOpen = true },
+                    state, certificate, busy, nav, modifier,
+                    onRenew = onRenew,
+                    onEnroll = onEnroll,
+                    onEditThresholds = onEditThresholds,
+                    onMessage = onMessage,
                 )
-                if (enrollOpen) {
-                    EnrollDialog(
-                        s.profile.commonName,
-                        onDismiss = { enrollOpen = false },
-                    ) { token ->
-                        enrollOpen = false
-                        vm.enrollAgain(token)
-                    }
-                }
-                if (thresholdsOpen)
-                    ThresholdsDialog(s, vm) { thresholdsOpen = false }
-                if (deleteOpen) {
-                    DeleteDialog(
-                        s,
-                        onDismiss = { deleteOpen = false },
-                    ) {
-                        deleteOpen = false
-                        vm.delete()
-                    }
-                }
-            }
         }
     }
 }
@@ -169,11 +205,14 @@ fun ProfileScreen(
 @Composable
 private fun Details(
     s: ProfileState.Shown,
-    vm: ProfileViewModel,
+    certificate: CertificateInfo?,
+    busy: Boolean,
     nav: AppNavigation,
     modifier: Modifier,
+    onRenew: () -> Unit,
     onEnroll: () -> Unit,
     onEditThresholds: () -> Unit,
+    onMessage: (String) -> Unit,
 ) {
     val status = s.status
     val profile = s.profile
@@ -206,10 +245,10 @@ private fun Details(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = vm::renewNow,
-                enabled = !vm.busy && status.serial != null,
+                onClick = onRenew,
+                enabled = !busy && status.serial != null,
             ) { Text(stringResource(R.string.renew_now)) }
-            OutlinedButton(onClick = onEnroll, enabled = !vm.busy) {
+            OutlinedButton(onClick = onEnroll, enabled = !busy) {
                 Text(stringResource(R.string.enroll_again))
             }
         }
@@ -223,7 +262,7 @@ private fun Details(
         )
         Field(
             stringResource(R.string.issuer),
-            vm.certificate?.issuer ?: "–",
+            certificate?.issuer ?: "–",
         )
         Field(
             stringResource(R.string.valid_from),
@@ -233,7 +272,7 @@ private fun Details(
             stringResource(R.string.valid_until),
             status.notAfter?.let(::formatInstant) ?: "–",
         )
-        vm.certificate?.let { FingerprintField(it.fingerprint, vm) }
+        certificate?.let { FingerprintField(it.fingerprint, onMessage) }
         Field(
             stringResource(R.string.key_storage),
             status.keyStorage?.name ?: "–",
@@ -300,7 +339,7 @@ private fun Details(
 
         // Used by
         Section(stringResource(R.string.section_used_by))
-        val context = LocalContext.current
+        val apps = installedApps()
         if (s.usedBy.isEmpty()) {
             Text(
                 stringResource(R.string.used_by_none),
@@ -308,7 +347,7 @@ private fun Details(
             )
         }
         s.usedBy.forEach {
-            Field(appLabel(context, it.packageName), it.hostPort)
+            Field(apps.label(it.packageName), it.hostPort)
         }
         TextButton(onClick = { nav.openTab(Tab.ACCESS) }) {
             Text(stringResource(R.string.manage_access))
@@ -394,7 +433,7 @@ private fun Field(
 @Composable
 private fun FingerprintField(
     fingerprint: String,
-    vm: ProfileViewModel,
+    onMessage: (String) -> Unit,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -408,7 +447,7 @@ private fun FingerprintField(
                 val clip =
                     ClipData.newPlainText("fingerprint", fingerprint)
                 clipboard.setClipEntry(ClipEntry(clip))
-                vm.message = copied
+                onMessage(copied)
             }
         },
     )
@@ -467,6 +506,7 @@ private fun DeleteDialog(
     onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
+    val apps = installedApps()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -480,7 +520,7 @@ private fun DeleteDialog(
                     val text = R.string.delete_apps_lose_access
                     Text(stringResource(text))
                     s.usedBy.forEach {
-                        val app = appLabel(context, it.packageName)
+                        val app = apps.label(it.packageName)
                         Text("• $app  ${it.hostPort}")
                     }
                 }

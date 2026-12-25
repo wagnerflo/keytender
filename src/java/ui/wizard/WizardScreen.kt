@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.wagnerflo.keytender.R
+import de.wagnerflo.keytender.core.AppTarget
 import de.wagnerflo.keytender.data.displayAlias
 import de.wagnerflo.keytender.ui.AppNavigation
 import de.wagnerflo.keytender.ui.KeyTenderScaffold
@@ -46,8 +47,8 @@ import de.wagnerflo.keytender.ui.common.AppRow
 import de.wagnerflo.keytender.ui.common.RoleDialogEffect
 import de.wagnerflo.keytender.ui.common.TargetDialog
 import de.wagnerflo.keytender.ui.common.appInfoIntent
-import de.wagnerflo.keytender.ui.common.appLabel
 import de.wagnerflo.keytender.ui.common.formatInstant
+import de.wagnerflo.keytender.ui.common.installedApps
 import de.wagnerflo.keytender.ui.common.pasteText
 import de.wagnerflo.keytender.ui.common.rememberAllowLocalNetwork
 import kotlinx.coroutines.launch
@@ -82,11 +83,53 @@ fun WizardScreen(
         vm.back()
     }
 
+    WizardContent(
+        nav = nav,
+        step = vm.step,
+        created = created,
+        busy = vm.busy,
+        canProceed = vm.canProceed,
+        canCreate = vm.tokenProblems.isEmpty(),
+        snackbar = snackbar,
+        onBack = { vm.back() },
+        onNext = vm::next,
+        onCreate = vm::create,
+    ) {
+        when (vm.step) {
+            WizardStep.CA -> CaStep(vm)
+            WizardStep.IDENTITY -> IdentityStep(vm)
+            WizardStep.ACCESS -> AccessStep(vm)
+            WizardStep.ENROLLMENT -> EnrollmentStep(vm)
+            WizardStep.SUMMARY -> SummaryStep(vm)
+        }
+    }
+}
+
+/**
+ * The wizard without its ViewModel: progress, the buttons and the
+ * current step's [content]; after creating, the last page. [onBack]
+ * goes one step back and returns false on the first step. Screenshots
+ * render it with fixed data.
+ */
+@Composable
+internal fun WizardContent(
+    nav: AppNavigation,
+    step: WizardStep,
+    created: Created?,
+    busy: Boolean,
+    canProceed: Boolean,
+    canCreate: Boolean,
+    snackbar: SnackbarHostState,
+    onBack: () -> Boolean,
+    onNext: () -> Unit,
+    onCreate: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     KeyTenderScaffold(
         title = stringResource(R.string.new_profile),
         nav = nav,
         onBack = {
-            if (created != null || !vm.back())
+            if (created != null || !onBack())
                 nav.back()
         },
         snackbar = snackbar,
@@ -95,14 +138,29 @@ fun WizardScreen(
         if (created != null) {
             Done(created, modifier) { nav.finishWizard(created.alias) }
         } else {
-            Steps(vm, modifier)
+            Steps(
+                step, busy, canProceed, canCreate, modifier,
+                onBack = { onBack() },
+                onNext = onNext,
+                onCreate = onCreate,
+                content = content,
+            )
         }
     }
 }
 
 @Composable
-private fun Steps(vm: WizardViewModel, modifier: Modifier) {
-    val step = vm.step
+private fun Steps(
+    step: WizardStep,
+    busy: Boolean,
+    canProceed: Boolean,
+    canCreate: Boolean,
+    modifier: Modifier,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onCreate: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val count = WizardStep.entries.size
     Column(
         modifier.padding(16.dp),
@@ -128,29 +186,22 @@ private fun Steps(vm: WizardViewModel, modifier: Modifier) {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when (step) {
-                WizardStep.CA -> CaStep(vm)
-                WizardStep.IDENTITY -> IdentityStep(vm)
-                WizardStep.ACCESS -> AccessStep(vm)
-                WizardStep.ENROLLMENT -> EnrollmentStep(vm)
-                WizardStep.SUMMARY -> SummaryStep(vm)
-            }
+            content()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (step != WizardStep.CA) {
-                OutlinedButton(
-                    onClick = { vm.back() },
-                    enabled = !vm.busy,
-                ) { Text(stringResource(R.string.back)) }
+                OutlinedButton(onClick = onBack, enabled = !busy) {
+                    Text(stringResource(R.string.back))
+                }
             }
             Spacer(Modifier.weight(1f))
             if (step == WizardStep.SUMMARY) {
                 Button(
-                    onClick = vm::create,
-                    enabled = !vm.busy && vm.tokenProblems.isEmpty(),
-                ) { Text(stringResource(R.string.create)) }
+                    onClick = onCreate, enabled = !busy && canCreate) {
+                    Text(stringResource(R.string.create))
+                }
             } else {
-                Button(onClick = vm::next, enabled = vm.canProceed) {
+                Button(onClick = onNext, enabled = canProceed) {
                     Text(stringResource(R.string.next))
                 }
             }
@@ -163,10 +214,38 @@ private fun CaStep(vm: WizardViewModel) {
     // The first contact with the CA: ask for the local network here
     // (Android 17).
     val checkWithAccess = rememberAllowLocalNetwork { vm.checkCa() }
+    CaStepContent(
+        caUrl = vm.caUrl,
+        fingerprint = vm.fingerprint,
+        prefilledFrom = vm.prefilledFrom,
+        rootSubject = vm.rootSubject,
+        problems = vm.caProblems,
+        busy = vm.busy,
+        onCaUrl = vm::updateCaUrl,
+        onFingerprint = vm::updateFingerprint,
+        onOtherCa = vm::clearCa,
+        onCheck = checkWithAccess,
+    )
+}
+
+/** Step 1 without the ViewModel; screenshots render it. */
+@Composable
+internal fun CaStepContent(
+    caUrl: String,
+    fingerprint: String,
+    prefilledFrom: String?,
+    rootSubject: String?,
+    problems: List<String>,
+    busy: Boolean,
+    onCaUrl: (String) -> Unit,
+    onFingerprint: (String) -> Unit,
+    onOtherCa: () -> Unit,
+    onCheck: () -> Unit,
+) {
     Hint(stringResource(R.string.wizard_ca_hint))
     OutlinedTextField(
-        value = vm.caUrl,
-        onValueChange = vm::updateCaUrl,
+        value = caUrl,
+        onValueChange = onCaUrl,
         label = { Text(stringResource(R.string.ca_url)) },
         placeholder = { Text("https://ca.example.org:9000") },
         singleLine = true,
@@ -175,8 +254,8 @@ private fun CaStep(vm: WizardViewModel) {
         modifier = Modifier.fillMaxWidth(),
     )
     OutlinedTextField(
-        value = vm.fingerprint,
-        onValueChange = vm::updateFingerprint,
+        value = fingerprint,
+        onValueChange = onFingerprint,
         label = { Text(stringResource(R.string.root_fingerprint)) },
         supportingText = {
             Text(stringResource(R.string.root_fingerprint_hint))
@@ -185,7 +264,7 @@ private fun CaStep(vm: WizardViewModel) {
             .copy(fontFamily = FontFamily.Monospace),
         modifier = Modifier.fillMaxWidth(),
     )
-    vm.prefilledFrom?.let { alias ->
+    prefilledFrom?.let { alias ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(
@@ -193,7 +272,7 @@ private fun CaStep(vm: WizardViewModel) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = vm::clearCa) {
+            TextButton(onClick = onOtherCa) {
                 Text(stringResource(R.string.other_ca))
             }
         }
@@ -203,20 +282,20 @@ private fun CaStep(vm: WizardViewModel) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedButton(
-            onClick = checkWithAccess,
-            enabled = !vm.busy &&
-                vm.caUrl.isNotEmpty() && vm.fingerprint.isNotEmpty(),
+            onClick = onCheck,
+            enabled = !busy &&
+                caUrl.isNotEmpty() && fingerprint.isNotEmpty(),
         ) {
             Text(stringResource(R.string.check))
         }
-        vm.rootSubject?.let {
+        rootSubject?.let {
             Text(
                 stringResource(R.string.root_ok, it),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
-    Problems(vm.caProblems)
+    Problems(problems)
 }
 
 @Composable
@@ -245,23 +324,11 @@ private fun IdentityStep(vm: WizardViewModel) {
 @Composable
 private fun AccessStep(vm: WizardViewModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    Hint(stringResource(R.string.wizard_access_hint))
-    vm.targets.forEach { t ->
-        AppRow(
-            t.packageName,
-            appLabel(context, t.packageName),
-            "${t.host}:${t.port}",
-            Modifier.fillMaxWidth(),
-        ) {
-            TextButton(onClick = { vm.removeTarget(t) }) {
-                Text(stringResource(R.string.remove))
-            }
-        }
-    }
-    OutlinedButton(onClick = { adding = true }) {
-        Text(stringResource(R.string.add_app))
-    }
+    AccessStepContent(
+        targets = vm.targets.toList(),
+        onRemove = vm::removeTarget,
+        onAdd = { adding = true },
+    )
     if (adding) {
         TargetDialog(
             unsaved = vm.targets.toList(),
@@ -270,6 +337,32 @@ private fun AccessStep(vm: WizardViewModel) {
             adding = false
             vm.addTarget(target)
         }
+    }
+}
+
+/** Step 3 without the ViewModel and dialog; screenshots render it. */
+@Composable
+internal fun AccessStepContent(
+    targets: List<AppTarget>,
+    onRemove: (AppTarget) -> Unit,
+    onAdd: () -> Unit,
+) {
+    val apps = installedApps()
+    Hint(stringResource(R.string.wizard_access_hint))
+    targets.forEach { t ->
+        AppRow(
+            t.packageName,
+            apps.label(t.packageName),
+            "${t.host}:${t.port}",
+            Modifier.fillMaxWidth(),
+        ) {
+            TextButton(onClick = { onRemove(t) }) {
+                Text(stringResource(R.string.remove))
+            }
+        }
+    }
+    OutlinedButton(onClick = onAdd) {
+        Text(stringResource(R.string.add_app))
     }
 }
 
@@ -308,7 +401,7 @@ private fun EnrollmentStep(vm: WizardViewModel) {
 
 @Composable
 private fun SummaryStep(vm: WizardViewModel) {
-    val context = LocalContext.current
+    val apps = installedApps()
     Field(stringResource(R.string.ca_url), vm.caUrl)
     Field(
         stringResource(R.string.root_certificate),
@@ -329,7 +422,7 @@ private fun SummaryStep(vm: WizardViewModel) {
             stringResource(R.string.no_apps_yet)
         } else {
             vm.targets.joinToString("\n") {
-                val app = appLabel(context, it.packageName)
+                val app = apps.label(it.packageName)
                 "$app  ${it.host}:${it.port}"
             }
         },
@@ -357,6 +450,7 @@ private fun Done(
     onOpen: () -> Unit,
 ) {
     val context = LocalContext.current
+    val apps = installedApps()
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -389,7 +483,7 @@ private fun Done(
                     )
                 }
                 AppRow(
-                    pkg, appLabel(context, pkg), pkg,
+                    pkg, apps.label(pkg), pkg,
                     Modifier.fillMaxWidth(),
                 ) {
                     TextButton(onClick = appInfo) {

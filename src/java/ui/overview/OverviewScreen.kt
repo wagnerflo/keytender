@@ -70,6 +70,41 @@ fun OverviewScreen(
         }
     }
 
+    OverviewContent(
+        nav = nav,
+        cards = cards,
+        roleHeld = vm.roleHeld,
+        busy = vm.busy,
+        notificationsBlocked = vm.notificationsBlocked,
+        backgroundRestricted = vm.backgroundRestricted,
+        localNetworkBlocked = vm.localNetworkBlocked,
+        snackbar = snackbar,
+        onRequestRole = vm::requestRole,
+        onTurnOffNotifications = vm::turnOffNotifications,
+        onAllowNotifications = allowNotifications,
+        onAllowLocalNetwork = allowLocalNetwork,
+    )
+}
+
+/**
+ * The overview without its ViewModel: what it shows and what the
+ * buttons do. Screenshots render it with fixed data.
+ */
+@Composable
+internal fun OverviewContent(
+    nav: AppNavigation,
+    cards: List<ProfileCard>?,
+    roleHeld: Boolean?,
+    busy: Boolean,
+    notificationsBlocked: Boolean,
+    backgroundRestricted: Boolean,
+    localNetworkBlocked: Boolean,
+    snackbar: SnackbarHostState,
+    onRequestRole: () -> Unit,
+    onTurnOffNotifications: () -> Unit,
+    onAllowNotifications: () -> Unit,
+    onAllowLocalNetwork: () -> Unit,
+) {
     KeyTenderScaffold(
         title = stringResource(R.string.app_name),
         nav = nav,
@@ -98,24 +133,24 @@ fun OverviewScreen(
         ) {
             // Without profiles the missing role is normal; with them it
             // is a problem.
-            vm.roleHeld?.let { held ->
-                item { RoleBanner(held, vm.busy, vm::requestRole) }
+            roleHeld?.let { held ->
+                item { RoleBanner(held, busy, onRequestRole) }
             }
             // Without notifications an expiring certificate goes
             // unnoticed until something fails.
-            if (vm.notificationsBlocked) {
+            if (notificationsBlocked) {
                 item {
                     NotificationsBanner(
-                        onTurnOff = vm::turnOffNotifications,
-                        onAllow = allowNotifications,
+                        onTurnOff = onTurnOffNotifications,
+                        onAllow = onAllowNotifications,
                     )
                 }
             }
             // Then renewal silently stops; only opening the app checks.
-            if (vm.backgroundRestricted)
+            if (backgroundRestricted)
                 item { BackgroundBanner() }
-            if (vm.localNetworkBlocked)
-                item { LocalNetworkBanner(onAllow = allowLocalNetwork) }
+            if (localNetworkBlocked)
+                item { LocalNetworkBanner(onAllowLocalNetwork) }
             items(list, key = { it.alias }) { card ->
                 ProfileCardView(card) { nav.openProfile(card.alias) }
             }

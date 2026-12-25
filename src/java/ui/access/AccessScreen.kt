@@ -28,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,7 +43,7 @@ import de.wagnerflo.keytender.ui.Tab
 import de.wagnerflo.keytender.ui.common.AppRow
 import de.wagnerflo.keytender.ui.common.RoleDialogEffect
 import de.wagnerflo.keytender.ui.common.TargetDialog
-import de.wagnerflo.keytender.ui.common.appLabel
+import de.wagnerflo.keytender.ui.common.installedApps
 
 @Composable
 fun AccessScreen(
@@ -65,33 +64,19 @@ fun AccessScreen(
     }
     RoleDialogEffect(vm.roleDialog, vm::onRoleResult)
 
-    val canAdd = !aliases.isNullOrEmpty() && stored != null
-    KeyTenderScaffold(
-        title = stringResource(R.string.tab_access),
+    val s = stored
+    AccessContent(
         nav = nav,
-        tab = Tab.ACCESS,
+        entries = s?.let { vm.entries(it) },
+        hasProfiles = aliases?.isNotEmpty(),
+        dirty = s != null && vm.isDirty(s),
+        busy = vm.busy,
         snackbar = snackbar,
-        floatingActionButton = {
-            if (canAdd) {
-                FloatingActionButton(onClick = { adding = true }) {
-                    Icon(
-                        painterResource(R.drawable.ic_add),
-                        stringResource(R.string.add_app),
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding)
-        val s = stored
-        val a = aliases
-        when {
-            s == null || a == null -> Unit
-            a.isEmpty() -> NoProfiles(modifier, nav)
-            else ->
-                Policy(vm, s, modifier, onSave = { confirmSave = true })
-        }
-    }
+        onAdd = { adding = true },
+        onRemove = vm::remove,
+        onDiscard = vm::discard,
+        onSave = { confirmSave = true },
+    )
 
     if (adding) {
         TargetDialog(
@@ -128,6 +113,55 @@ fun AccessScreen(
     }
 }
 
+/**
+ * The Access screen without its ViewModel and dialogs. [entries] is the
+ * draft or the stored policy; null while loading, like [hasProfiles].
+ * Screenshots render it with fixed data.
+ */
+@Composable
+internal fun AccessContent(
+    nav: AppNavigation,
+    entries: List<PolicyEntry>?,
+    hasProfiles: Boolean?,
+    dirty: Boolean,
+    busy: Boolean,
+    snackbar: SnackbarHostState,
+    onAdd: () -> Unit,
+    onRemove: (PolicyEntry) -> Unit,
+    onDiscard: () -> Unit,
+    onSave: () -> Unit,
+) {
+    KeyTenderScaffold(
+        title = stringResource(R.string.tab_access),
+        nav = nav,
+        tab = Tab.ACCESS,
+        snackbar = snackbar,
+        floatingActionButton = {
+            if (hasProfiles == true && entries != null) {
+                FloatingActionButton(onClick = onAdd) {
+                    Icon(
+                        painterResource(R.drawable.ic_add),
+                        stringResource(R.string.add_app),
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        val modifier = Modifier.fillMaxSize().padding(padding)
+        when {
+            entries == null || hasProfiles == null -> Unit
+            !hasProfiles -> NoProfiles(modifier, nav)
+            else ->
+                Policy(
+                    entries, dirty, busy, modifier,
+                    onRemove = onRemove,
+                    onDiscard = onDiscard,
+                    onSave = onSave,
+                )
+        }
+    }
+}
+
 @Composable
 private fun NoProfiles(modifier: Modifier, nav: AppNavigation) {
     Column(
@@ -146,24 +180,26 @@ private fun NoProfiles(modifier: Modifier, nav: AppNavigation) {
 
 @Composable
 private fun Policy(
-    vm: AccessViewModel,
-    stored: List<PolicyEntry>,
+    entries: List<PolicyEntry>,
+    dirty: Boolean,
+    busy: Boolean,
     modifier: Modifier,
+    onRemove: (PolicyEntry) -> Unit,
+    onDiscard: () -> Unit,
     onSave: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val entries = vm.entries(stored)
+    val apps = installedApps()
     // By app name, then host.
     val byHost = compareBy<PolicyEntry>({ it.host }, { it.port })
     val groups = entries.groupBy { it.packageName }
         .map { (pkg, list) ->
-            Triple(pkg, appLabel(context, pkg), list.sortedWith(byHost))
+            Triple(pkg, apps.label(pkg), list.sortedWith(byHost))
         }
         .sortedBy { it.second.lowercase() }
 
     Column(modifier) {
-        if (vm.isDirty(stored))
-            UnsavedBar(vm, onSave)
+        if (dirty)
+            UnsavedBar(busy, onDiscard, onSave)
         LazyColumn(
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 88.dp)) {
             item {
@@ -191,8 +227,8 @@ private fun Policy(
                     list,
                     key = { "${it.packageName} ${it.hostPort}" },
                 ) { entry ->
-                    EntryRow(entry, enabled = !vm.busy) {
-                        vm.remove(entry)
+                    EntryRow(entry, enabled = !busy) {
+                        onRemove(entry)
                     }
                 }
             }
@@ -201,7 +237,11 @@ private fun Policy(
 }
 
 @Composable
-private fun UnsavedBar(vm: AccessViewModel, onSave: () -> Unit) {
+private fun UnsavedBar(
+    busy: Boolean,
+    onDiscard: () -> Unit,
+    onSave: () -> Unit,
+) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier.fillMaxWidth(),
@@ -214,10 +254,10 @@ private fun UnsavedBar(vm: AccessViewModel, onSave: () -> Unit) {
                 stringResource(R.string.access_unsaved),
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = vm::discard, enabled = !vm.busy) {
+            TextButton(onClick = onDiscard, enabled = !busy) {
                 Text(stringResource(R.string.discard))
             }
-            Button(onClick = onSave, enabled = !vm.busy) {
+            Button(onClick = onSave, enabled = !busy) {
                 Text(stringResource(R.string.save))
             }
         }

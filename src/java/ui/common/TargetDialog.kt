@@ -1,7 +1,5 @@
 package de.wagnerflo.keytender.ui.common
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,13 +32,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.wagnerflo.keytender.KeyTenderApp
 import de.wagnerflo.keytender.R
@@ -53,34 +49,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class InstalledApp(val packageName: String, val label: String)
-
-/**
- * Apps with a launcher entry (visible through `<queries>` in the
- * manifest), by name; without KeyTender.
- */
-@Suppress("DEPRECATION")   // the ResolveInfoFlags overload needs API 33
-fun launcherApps(context: Context): List<InstalledApp> {
-    val intent = Intent(Intent.ACTION_MAIN)
-        .addCategory(Intent.CATEGORY_LAUNCHER)
-    return context.packageManager.queryIntentActivities(intent, 0)
-        .map { it.activityInfo.packageName }
-        .distinct()
-        .filter { it != context.packageName }
-        .map { InstalledApp(it, appLabel(context, it)) }
-        .sortedBy { it.label.lowercase() }
-}
-
 @Composable
 fun AppIcon(packageName: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val bitmap = remember(packageName) {
-        runCatching {
-            context.packageManager.getApplicationIcon(packageName)
-                .toBitmap(96, 96)
-                .asImageBitmap()
-        }.getOrNull()
-    }
+    val apps = installedApps()
+    val bitmap = remember(apps, packageName) { apps.icon(packageName) }
     if (bitmap != null) {
         Image(bitmap, null, modifier.size(40.dp))
     } else {
@@ -188,9 +160,9 @@ private fun AppPicker(
     onQuery: (String) -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    val context = LocalContext.current
+    val installed = installedApps()
     val apps by produceState<List<InstalledApp>?>(null) {
-        value = withContext(Dispatchers.IO) { launcherApps(context) }
+        value = withContext(Dispatchers.IO) { installed.launcherApps() }
     }
     OutlinedTextField(
         value = query,
@@ -226,10 +198,9 @@ private fun AppPicker(
 
 @Composable
 private fun SelectedApp(packageName: String, onChange: () -> Unit) {
-    val context = LocalContext.current
     AppRow(
         packageName,
-        appLabel(context, packageName),
+        installedApps().label(packageName),
         stringResource(R.string.tap_to_change),
         Modifier.fillMaxWidth().clickable { onChange() },
     )
