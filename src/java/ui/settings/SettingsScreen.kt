@@ -222,12 +222,29 @@ fun SettingsScreen(
             Section(stringResource(R.string.settings_runs))
             Runs(runs.orEmpty())
 
+            // About
+            Section(stringResource(R.string.settings_about))
             val version = remember {
                 context.packageManager
                     .getPackageInfo(context.packageName, 0)
                     .versionName ?: "?"
             }
-            AboutSection(version)
+            Text(
+                stringResource(R.string.about_version, version),
+                style = type.bodyLarge,
+            )
+            Text(
+                stringResource(R.string.about_licenses),
+                style = type.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+            TextButton(onClick = {
+                val view =
+                    Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri())
+                context.startActivity(view)
+            }) {
+                Text(stringResource(R.string.source_code))
+            }
         }
 
         if (intervalOpen) {
@@ -243,31 +260,6 @@ fun SettingsScreen(
 }
 
 private const val SOURCE_URL = "https://github.com/wagnerflo/keytender"
-
-/**
- * Version, licenses and the source code. On its own so screenshots can
- * render it with a given [version].
- */
-@Composable
-internal fun AboutSection(version: String) {
-    val context = LocalContext.current
-    Section(stringResource(R.string.settings_about))
-    Text(
-        stringResource(R.string.about_version, version),
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    Text(
-        stringResource(R.string.about_licenses),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    TextButton(onClick = {
-        val view = Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri())
-        context.startActivity(view)
-    }) {
-        Text(stringResource(R.string.source_code))
-    }
-}
 
 @Composable
 private fun Runs(runs: List<WorkerRun>) {

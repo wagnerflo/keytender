@@ -100,6 +100,41 @@ android {
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         }
     }
+
+    // Screenshots of the screens from the previews in
+    // src/screenshotTest/. Nothing of it ends up in an APK.
+    //   record:   ./gradlew updateDebugScreenshotTestDefaultTestSuite
+    //   validate: ./gradlew testDebugScreenshotTestDefaultTestSuite
+    testOptions {
+        screenshotTests.create("screenshotTest") {
+            engineVersion = libs.versions.screenshot.get()
+            targetVariants.add("debug")
+            dependencies {
+                implementation(
+                    project.dependencies.platform(
+                        libs.androidx.compose.bom))
+                implementation(libs.androidx.compose.ui.tooling)
+                implementation(libs.screenshot.validation.api)
+            }
+        }
+    }
+}
+
+// The screenshots F-Droid shows, numbered in the order of the
+// previews' names (Screenshot1…, Screenshot2…).
+tasks.register<Copy>("copyScreenshots") {
+    // Run together with the update task, it copies the new images.
+    mustRunAfter("updateDebugScreenshotTestDefaultTestSuite")
+    from("src/screenshotTestDefaultDebug/reference") {
+        include("**/Screenshot*.png")
+    }
+    into("fastlane/metadata/android/en-US/images/phoneScreenshots")
+    eachFile {
+        val number = Regex("""Screenshot(\d+)""")
+            .find(name)!!.groupValues[1]
+        path = "$number.png"
+    }
+    includeEmptyDirs = false
 }
 
 // releaseTest without a Baseline Profile: for a non-debuggable build
