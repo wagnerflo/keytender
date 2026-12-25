@@ -1,0 +1,53 @@
+# Unit tests, lint and both builds on every push to main and every
+# pull request. The release build runs R8, so missing keep rules that
+# break the build show up here; ones that only fail at runtime still
+# need a test on a device.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Gradle daemon asks for Java 21
+      # (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Caches Gradle's downloads and checks the wrapper jar against
+      # the published checksums.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The runner's Android SDK has accepted licenses, so AGP
+      # installs a missing platform (compileSdk 37) itself.
+      - name: Test, lint and build
+        run: >-
+          ./gradlew
+          testDebugUnitTest
+          lintDebug
+          assembleDebug
+          assembleRelease
+
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: build/reports/
