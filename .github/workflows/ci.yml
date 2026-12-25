@@ -51,3 +51,45 @@ jobs:
         with:
           name: reports
           path: build/reports/
+
+  # The screenshots in fastlane/ must match what the current code
+  # renders. If not, render them locally with
+  #   ./gradlew updateDebugScreenshotTestDefaultTestSuite \
+  #     copyScreenshots
+  # and commit them.
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Render the screenshots
+        run: >-
+          ./gradlew
+          updateDebugScreenshotTestDefaultTestSuite
+          copyScreenshots
+
+      # Changed, new or missing images all show up in git status.
+      - name: Compare with the committed ones
+        run: |
+          dir=fastlane/metadata/android/en-US/images/phoneScreenshots
+          changes=$(git status --porcelain -- "$dir")
+          if [ -n "$changes" ]; then
+            echo "::error::Screenshots are out of date:"
+            echo "$changes"
+            exit 1
+          fi
+
+      - name: Keep the rendered screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: fastlane/metadata/android/en-US/images/phoneScreenshots/
