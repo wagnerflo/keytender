@@ -1,7 +1,5 @@
 # To do
 
-The design is in `design.md`.
-
 ## Next
 
 1. **Everyday test:** `releaseTest` in the main user for several days,
@@ -12,71 +10,11 @@ The design is in `design.md`.
    `--not-after` on `step ca token` only limits the token). Switching to
    the F-Droid app later takes the role over and deletes the debug
    app's keys, so each profile needs a new token once.
-2. **Release:** push, tag `v1.0` and submit
-   `docs/fdroid/de.wagnerflo.keytender.yml` to fdroiddata (optionally
-   build it with `fdroid build` first: AGP 9.2.1 and compileSdk 37 on
-   F-Droid's build server are the likeliest snag).
+2. **Release:** tag `v1.0` and submit merge request to fdroiddata.
 3. **HA app patch:** the HA app drops its cached key and chain when the
    TLS handshake fails or the certificate changes.
 
-## Planned features
-
-- **Profile via QR code**: CA URL, fingerprint, CN and token in one
-  code.
-- **RSA key type**: For services that cannot do EC; see “Changing the
-  key type”.
-- **Revocation**: Revoke the device's own certificate at step-ca.
-- **Config export**: Back up profiles and policy, without keys.
-- **EST backend**: Second backend for EST servers such as UCM, EJBCA,
-  Vault, DigiCert or Sectigo; see “EST backend” below.
-
-### EST backend
-
-A second backend for servers that speak EST (RFC 7030).
-
-**Why EST:** it is a standard protocol and maps almost one to one onto
-the step-ca operations.
-
-- **CA certificates:** step-ca `GET /root/<sha256>`; EST
-  `GET /.well-known/est/cacerts`.
-- **Enroll:** step-ca `POST /1.0/sign`, CSR + token; EST
-  `POST /.well-known/est/simpleenroll`, CSR + username/password.
-- **Renew:** step-ca `POST /1.0/renew` over mTLS; EST
-  `POST /.well-known/est/simplereenroll`, new CSR over mTLS.
-
-**Who speaks EST:** UCM (open source), EJBCA (Enterprise edition),
-HashiCorp Vault (Enterprise), DigiCert Private CA, Sectigo Certificate
-Manager. Not covered: Microsoft ADCS (SCEP via NDES only, RSA only for
-device enrollment) and step-ca itself (own API, hence the step-ca
-backend).
-
-**Differences from step-ca:**
-
-- Enrollment credential: username and password or a one-time code via
-  HTTP Basic instead of a token. A QR code can carry it just the same.
-- Renewal needs a new CSR signed with the existing key; step-ca does
-  without. A `newCsr` callback in `renew` covers this.
-- Responses are base64-encoded PKCS#7 (certs-only). Android's
-  `CertificateFactory` should read them; to be checked.
-- Servers with several CAs use labels: `/.well-known/est/<label>/…`.
-  That becomes a profile option.
-- The server must allow renewal with the same key (EJBCA: option
-  “Certificate Renewal with Same Keys”). If it enforces a new key, apps
-  that cache the key hang (see “App compatibility” in `design.md`).
-- Check whether target servers require the `tls-unique` channel binding
-  (RFC 7030, section 3.5); TLS 1.3 does not define it.
-
-**Testing:** UCM in a Docker container as the reference server, at least
-v2.244 – earlier versions failed EST re-enrollment over mTLS.
-
-**Not in this bundle:** SCEP (needed only for ADCS; CMS envelopes and
-RSA), ACME (no fit for device identities), CMP (heavy), vendor REST APIs
-(they need API keys that do not belong on a device).
-
-**Effort (estimate):** a few hundred lines of Kotlin for the backend,
-plus the credential fields and a backend choice in the wizard.
-
-### Changing the key type
+## Changing the key type
 
 The key type is fixed: EC P-384, with SHA-384 for CSR and renew token
 (`ES384`). When a further key type comes (another curve, RSA), existing
@@ -87,6 +25,37 @@ and the JWS `alg` and signature size for the renew token
 (`ca/RenewToken.kt`), and the curve when generating the key
 (`AndroidCredentialPlatform.generate`). `KeyType` then gets a second
 value, and the old one must stay readable.
+
+## Planned features
+
+- **Profile via QR code**: CA URL, fingerprint and token in one code,
+  so nothing has to be copied to the device.
+  - Content: a URI,
+    `keytender://enroll?ca=<url>&fp=<sha256>&token=<jwt>` with the CA
+    URL URL-encoded. The CN needs no field: the token carries it as
+    `sub`, and the wizard checks both against each other anyway. A
+    step-ca token has roughly 700–1000 characters; the code gets dense
+    but stays well readable (a QR code holds almost 3000 bytes).
+  - Generating it: no tool of our own; a script
+    `scripts/profile-qr.sh <cn>` around `step ca token` and
+    `qrencode -t ANSIUTF8`, which draws the code in the terminal. CA
+    URL and root fingerprint come from step's own configuration,
+    `$(step path)/config/defaults.json` (`ca-url`, `fingerprint`), as
+    `step ca bootstrap` writes it; so the code always matches the CA
+    the token comes from. Further `step ca token` options (e.g.
+    `--provisioner`) are passed through. Described in the README.
+  - Reading it: KeyTender registers for `keytender://enroll` (intent
+    filter). Any QR app or the system camera offers to open the link,
+    and KeyTender starts the wizard with the fields filled in. No
+    camera permission, no new library.
+  - Security: the code is as secret as the token, and as short-lived
+    (single-use, expires within minutes): showing it in the terminal is
+    fine, photographing or sending it is not. The scanner app sees the
+    token and may keep it in its history; acceptable for a single-use
+    token, but mentioned in the README. Any app can open such a link,
+    also with another CA and fingerprint, so the wizard only fills in
+    the fields: the user still sees them and runs the check as before.
+- **Config export**: Back up profiles and policy, without keys.
 
 ## On request
 
@@ -157,3 +126,53 @@ for it.
     short certificate lifetimes; the password is never stored and is
     discarded after enrollment. This is then about what EST's username
     and password are.
+- **RSA key type**: For services that cannot do EC; see “Changing the
+  key type”.
+- **EST backend**: Second backend for EST servers such as UCM, EJBCA,
+  Vault, DigiCert or Sectigo; see “EST backend” below.
+
+### EST backend
+
+A second backend for servers that speak EST (RFC 7030).
+
+**Why EST:** it is a standard protocol and maps almost one to one onto
+the step-ca operations.
+
+- **CA certificates:** step-ca `GET /root/<sha256>`; EST
+  `GET /.well-known/est/cacerts`.
+- **Enroll:** step-ca `POST /1.0/sign`, CSR + token; EST
+  `POST /.well-known/est/simpleenroll`, CSR + username/password.
+- **Renew:** step-ca `POST /1.0/renew` over mTLS; EST
+  `POST /.well-known/est/simplereenroll`, new CSR over mTLS.
+
+**Who speaks EST:** UCM (open source), EJBCA (Enterprise edition),
+HashiCorp Vault (Enterprise), DigiCert Private CA, Sectigo Certificate
+Manager. Not covered: Microsoft ADCS (SCEP via NDES only, RSA only for
+device enrollment) and step-ca itself (own API, hence the step-ca
+backend).
+
+**Differences from step-ca:**
+
+- Enrollment credential: username and password or a one-time code via
+  HTTP Basic instead of a token. A QR code can carry it just the same.
+- Renewal needs a new CSR signed with the existing key; step-ca does
+  without. A `newCsr` callback in `renew` covers this.
+- Responses are base64-encoded PKCS#7 (certs-only). Android's
+  `CertificateFactory` should read them; to be checked.
+- Servers with several CAs use labels: `/.well-known/est/<label>/…`.
+  That becomes a profile option.
+- The server must allow renewal with the same key (EJBCA: option
+  “Certificate Renewal with Same Keys”). If it enforces a new key, apps
+  that cache the key hang (see “App compatibility” in `design.md`).
+- Check whether target servers require the `tls-unique` channel binding
+  (RFC 7030, section 3.5); TLS 1.3 does not define it.
+
+**Testing:** UCM in a Docker container as the reference server, at least
+v2.244 – earlier versions failed EST re-enrollment over mTLS.
+
+**Not in this bundle:** SCEP (needed only for ADCS; CMS envelopes and
+RSA), ACME (no fit for device identities), CMP (heavy), vendor REST APIs
+(they need API keys that do not belong on a device).
+
+**Effort (estimate):** a few hundred lines of Kotlin for the backend,
+plus the credential fields and a backend choice in the wizard.

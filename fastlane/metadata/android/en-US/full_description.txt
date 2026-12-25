@@ -10,8 +10,9 @@ Features:
 * A log of enrollments, renewals, errors and changes, which can be shared for bug reports. It never contains tokens or keys.
 
 Requirements:
-* Android 12 or later.
+* Android 12 or later, without MDM or work profile: Android grants the credential management role only on such devices.
 * A step-ca server with a JWK provisioner, reachable from the phone.
+* A server that asks for client certificates and accepts EC P-384 keys.
 * Apps that ask Android for a client certificate, like the Home Assistant app and Chromium-based browsers. Running apps notice a new or changed certificate only after they restart.
 
 KeyTender talks only to your CA. It has no tracking, no ads and no online services of its own.

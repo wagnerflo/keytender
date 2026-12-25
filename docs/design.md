@@ -975,8 +975,7 @@ resources, so the notifications can be translated, and shows them.
 - Protection against an attacker with root on the device or an unlocked
   bootloader.
 - Revocation on loss: done centrally on step-ca and through the CRL the
-  server checks; the app could trigger it for its own certificate (see
-  “Revocation” in `todo.md`).
+  server checks.
 - Devices with an MDM or work profile: Android allows the credential
   management role only on devices without one.
 
